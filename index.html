@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tiên Nghịch</title>
+    <style>
+        /* --- RESET & BASIC SETUP --- */
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #050510;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+            overflow: hidden;
+        }
+
+        /* --- BACKGROUND & EFFECTS --- */
+        .background-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, rgba(138,43,226,0.3) 0%, rgba(5,5,16,1) 80%);
+            z-index: 0;
+        }
+
+        #particleCanvas {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 1;
+            pointer-events: none; /* Xuyên qua canvas để click được nút */
+        }
+
+        /* --- MAIN LAYOUT --- */
+        .container {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            height: 100vh;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .middle-section {
+            display: flex;
+            flex: 1;
+            align-items: center;
+            justify-content: center;
+            gap: 30px;
+            height: 80vh;
+        }
+
+        /* --- SIDEBAR (LEFT) --- */
+        .sidebar-left {
+            width: 280px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(202, 42, 186, 0.3);
+            border-radius: 15px;
+            padding: 15px;
+            backdrop-filter: blur(8px);
+            height: 70%;
+            overflow-y: auto;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .player-status {
+            background: rgba(85, 207, 211, 0.258);
+            padding: 12px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            border-left: 3px solid #55c8d3;
+            transition: 0.3s;
+        }
+
+        .player-status:hover {
+            background: rgba(186, 85, 211, 0.3);
+            transform: translateX(5px);
+        }
+
+        /* --- VIDEO AREA (CENTER) --- */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            max-width: 900px;
+        }
+
+        .video-wrapper {
+            width: 100%;
+            border: 2px solid rgba(186, 85, 211, 0.5);
+            border-radius: 15px;
+            box-shadow: 0 0 40px rgba(186, 85, 211, 0.3);
+            overflow: hidden;
+            background: #000;
+            aspect-ratio: 16/9; /* Tỉ lệ chuẩn của video */
+            display: flex;
+        }
+
+        .video-wrapper video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+
+        .progress-line {
+            height: 100%;
+            background: linear-gradient(90deg, #ff00ff, #00ffff);
+            box-shadow: 0 0 10px #ff00ff;
+            width: 0%;
+            animation: growExp 2s ease-out forwards;
+            animation-delay: 0.5s;
+        }
+        /* --- BOTTOM NAVIGATION --- */
+        .bottom-nav {
+            display: flex;
+            justify-content: flex-end;
+            gap: 20px;
+            padding: 10px 20px;
+        }
+
+        .nav-item {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(186, 85, 211, 0.5);
+            padding: 12px 35px;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: rgba(200, 85, 211, 0.5);
+            box-shadow: 0 0 20px rgba(177, 85, 211, 0.8);
+            transform: translateY(-5px);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="background-overlay"></div>
+    <canvas id="particleCanvas"></canvas>
+
+    <div class="container">
+        
+        <div class="middle-section">
+            <aside class="sidebar-left">
+                <div class="player-status">Vương Lâm</div>
+                <div class="player-status">Lý Mộ Uyển</div>
+            </aside>
+
+            <main class="main-content">
+                <div class="video-wrapper">
+                    <video autoplay muted controls loop>
+                        <source src="img/snaptik.vn_j3C35.mp4" type="video/mp4">
+                    </video>
+                </div>
+            </main>
+        </div>
+
+        <nav class="bottom-nav">
+            <button class="nav-item" onclick="window.open('https://www.facebook.com/Noahhtzf','_blank')">Facebook</button>
+            <button class="nav-item" onclick="window.open('https://www.Instagram.com/Noahhtzf', '_blank')">Instagram</button>
+            <button class="nav-item" onclick="window.open('https://www.tiktok.com/@ahihiiiuu2232', '_blank')">TikTok</button>
+        </nav>
+
+    </div>
+
+    <script>
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        let particlesArray = [];
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2 + 1;
+                this.speedX = Math.random() * 0.8 - 0.4;
+                this.speedY = Math.random() * 0.8 - 0.4;
+                this.color = `rgba(186, 85, 211, ${Math.random() * 0.8 + 0.2})`; 
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+
+                if (this.x > canvas.width) this.x = 0;
+                if (this.x < 0) this.x = canvas.width;
+                if (this.y > canvas.height) this.y = 0;
+                if (this.y < 0) this.y = canvas.height;
+            }
+
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = "rgba(186, 85, 211, 0.6)";
+            }
+        }
+
+        function init() {
+            particlesArray = [];
+            for (let i = 0; i < 80; i++) {
+                particlesArray.push(new Particle());
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = 0; i < particlesArray.length; i++) {
+                particlesArray[i].update();
+                particlesArray[i].draw();
+            }
+            requestAnimationFrame(animate);
+        }
+
+        init();
+        animate();
+    </script>
+</body>
+</html>
